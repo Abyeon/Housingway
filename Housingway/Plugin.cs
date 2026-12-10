@@ -34,6 +34,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     } = null!;
 
     public static TweakManager TweakManager { get; set; } = null!;
+    public static DynamisIpc DynamisIpc { get; private set; } = null!;
     private static ProfileManager ProfileManager { get; set; } = null!;
 
     private const string CommandName = "/housingway";
@@ -66,6 +67,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         
         WindowSystem.AddWindow(Overlay);
         
+        DynamisIpc = new DynamisIpc(PluginInterface);
         TweakManager = new TweakManager();
         HousingService = new HousingService();
         

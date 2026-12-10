@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
@@ -10,8 +11,10 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Utility;
 using Dalamud.Utility.Numerics;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Group;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision.Math;
+using FFXIVClientStructs.Interop;
 using Housingway.Render;
 using Housingway.Utils;
 using Housingway.Utils.Extensions;
@@ -146,34 +149,27 @@ public partial class FurnitureInfo
         
         if (ImGui.Button("Open In EXDViewer", new Vector2(ImGui.GetContentRegionAvail().X, 0)))
         {
-            switch (furn.HousingObjectId.Type)
+            switch (furn.Row.FurnitureType)
             {
                 case HousingObjectType.YardObject:
-                    Util.OpenLink($"https://exd.camora.dev/sheet/HousingYardObject#R{furn.YardRow!.Value.RowId}");
+                    Util.OpenLink($"https://exd.camora.dev/sheet/HousingYardObject#R{furn.Row.RowId}");
                     break;
                 case HousingObjectType.Furniture:
-                    Util.OpenLink($"https://exd.camora.dev/sheet/HousingFurniture#R{furn.FurnitureRow!.Value.RowId}");
+                    Util.OpenLink($"https://exd.camora.dev/sheet/HousingFurniture#R{furn.Row.RowId}");
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
             }
         }
-
+        
         string? name = furn.Object.Value->NameString;
         ImGui.InputText("Name", ref name, flags: ImGuiInputTextFlags.ReadOnly);
-
-        // var addr = (IntPtr)furn.Group;
-        // var addrString = addr.ToString("X8");
-        // ImGui.InputText("Address", ref addrString, flags: ImGuiInputTextFlags.ReadOnly);
 
         if (furn.Group.Value->ResourceHandle != null)
         {
             string path = furn.Group.Value->ResourceHandle->FileName.ToString();
             ImGui.InputText("Path", ref path, flags: ImGuiInputTextFlags.ReadOnly);
         }
-        
-        // var housingType = furn.Object->HousingObjectId.Type.ToString();
-        // ImGui.InputText("Type", ref housingType, flags: ImGuiInputTextFlags.ReadOnly);
 
         if (furn.Collider != null)
         {
@@ -203,23 +199,12 @@ public partial class FurnitureInfo
 
         string furnitureType = furn.Object.Value->HousingObjectId.Type.ToString();
         ImGui.InputText("Object Type", ref furnitureType, flags: ImGuiInputTextFlags.ReadOnly);
-
-        // var id = furn.Object->HousingObjectId.Id.ToString();
-        // ImGui.InputText("ID", ref id, flags: ImGuiInputTextFlags.ReadOnly);
-
-        // var entry = furn.Object->HousingObjectId.EntryId.ToString();
-        // ImGui.InputText("Entry", ref entry, flags: ImGuiInputTextFlags.ReadOnly);
             
         Vector3 pos = furn.Object.Value->Position;
         ImGui.InputFloat3($"Position", ref pos);
         
         var boundSphere = new Vector4();
         furn.Group.Value->GetBoundingSphereImpl(&boundSphere);
-
-        // ImGui.InputFloat4($"Bounding Sphere", ref boundSphere);
-
-        // var loadState = furn.Graphics->LoadState;
-        // ImGui.InputByte("Load State", ref loadState, flags: ImGuiInputTextFlags.ReadOnly);
         
         var stain = furn.Group.Value->StainInfo;
         if (stain != null)
@@ -240,14 +225,6 @@ public partial class FurnitureInfo
                 ImGui.ColorEdit4($"Default Stain [{defaultStain.Name.ToString()}]", ref defaultColor, ImGuiColorEditFlags.NoInputs);
             }
         }
-        
-        // ImGui.Text("Properties:");
-        // var props = ((StainInfoEx*)furn.Group->StainInfo)->Properties;
-        // for (var i = 0; i < 8; i++)
-        // {
-        //     var prop = props[i].ToString();
-        //     ImGui.InputText($"x{i}", ref prop, flags: ImGuiInputTextFlags.ReadOnly);
-        // }
         
         string[] names = Enum.GetNames<DebugView>();
         int curr = (int)Config.DebugView;
@@ -271,6 +248,14 @@ public partial class FurnitureInfo
                 DrawSnapRange(pos, furn);
                 break;
         }
+        
+        Plugin.DynamisIpc.DrawPointer(furn.Object.Value);
+        ImGui.SameLine();
+        ImGui.Text("Object");
+        
+        Plugin.DynamisIpc.DrawPointer(furn.HousingFurniture.Value);
+        ImGui.SameLine();
+        ImGui.Text("Furniture");
 
         using var header = ImRaii.Header("Instances", ImGuiTreeNodeFlags.Framed);
         if (!header.Success) return;
@@ -282,18 +267,19 @@ public partial class FurnitureInfo
             var instance = child.Value->Instance;
             if (instance == null) continue;
 
-            var type = instance->Id.Type;
-            ImGui.Text(type.ToString());
+            using (var _ = ImRaii.Group())
+            {
+                Plugin.DynamisIpc.DrawPointer(child.Value->Instance);
+
+                ImGui.SameLine();
+                var type = instance->Id.Type;
+                ImGui.Text(type.ToString());
+            }
 
             if (ImGui.IsItemHovered())
             {
                 var transform = *instance->GetTransformImpl();
                 DrawLineToGamePos(transform.Translation, ImGuiColors.DalamudYellow.ToByteColor().RGBA);
-            }
-
-            if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
-            {
-                ImGui.SetClipboardText($"{((IntPtr)instance):X8}");
             }
         }
     }
@@ -330,8 +316,6 @@ public partial class FurnitureInfo
         if (drawList is null) return;
         
         float radius = furn.GetSnapDistance();
-        Service.Log.Debug(radius.ToString(CultureInfo.InvariantCulture));
-        
         drawList.AddSphere(pos, radius, 0x0C5CFF5C);
     }
 

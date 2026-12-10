@@ -44,19 +44,13 @@ public class NoPositionalOrchestrion : BaseTweak
         foreach (var furn in HousingService.CurrentFurniture.Values)
         {
             if (furn.Object.IsNull) continue;
+
+            if (!furn.Row.CustomTalk.TryGetValue(out var customTalk)) continue;
+            if (!customTalk.Name.Equals("HouFurOrchestrion_00330")) continue;
             
-            HousingFurniture? row = furn.FurnitureRow;
-            if (!row.HasValue) continue;
-            
-            if (row.Value.CustomTalk.TryGetValue(out var customTalk))
-            {
-                if (customTalk.Name.Equals("HouFurOrchestrion_00330"))
-                {
-                    orchestrionPosition = furn.Object.Value->Position;
-                    Service.Log.Verbose($"Found orchestrion at {orchestrionPosition}");
-                    return;
-                }
-            }
+            orchestrionPosition = furn.Object.Value->Position;
+            Service.Log.Verbose($"Found orchestrion at {orchestrionPosition}");
+            return;
         }
         
         Service.Log.Verbose("Found no orchestrion.");

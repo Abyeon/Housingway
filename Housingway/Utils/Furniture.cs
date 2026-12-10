@@ -24,30 +24,8 @@ public readonly unsafe struct Furniture : IEquatable<Furniture>
     public readonly ulong Id;
     public readonly int Index;
     public readonly HousingObjectId HousingObjectId;
-
-    private static ExcelSheet<HousingFurniture>? FurnitureSheet;
-    private static ExcelSheet<HousingYardObject>? YardSheet;
-
-    public HousingFurniture? FurnitureRow
-    {
-        get
-        {
-            if (HousingObjectId.Type != HousingObjectType.Furniture) return null;
-            FurnitureSheet ??= Service.DataManager.Excel.GetSheet<HousingFurniture>();
-            return FurnitureSheet.GetRowOrDefault(HousingObjectId.Id);
-        }
-    }
-
-    public HousingYardObject? YardRow
-    {
-        get
-        {
-            if (HousingObjectId.Type != HousingObjectType.YardObject) return null;
-            YardSheet ??= Service.DataManager.Excel.GetSheet<HousingYardObject>();
-            return YardSheet.GetRowOrDefault(HousingObjectId.Id);
-        }
-    }
     
+    public FurnitureRowRef Row { get; init;}
     public Pointer<HousingFurnitureObj> HousingFurniture => GetFurniture();
     public Pointer<HousingObject> Object => GetObject();
     public Pointer<SharedGroupLayoutInstance> Group => GetGroup();
@@ -55,37 +33,18 @@ public readonly unsafe struct Furniture : IEquatable<Furniture>
     public Pointer<BgObject> Graphics => GetGraphics();
     public List<Pointer<BgObject>> AllGraphics => GetAllGraphics();
 
-    // public Furniture(Pointer<HousingFurnitureObj> ptr)
-    // {
-    //     Id = 0;
-    //     Index = -1;
-    //     HousingObjectId = default;
-    //
-    //     if (!HousingService.InHousingArea || ptr.IsNull) return;
-    //
-    //     HousingFurnitureManager* furnitureManager = HousingService.FurnitureManager;
-    //     if (furnitureManager is null) return;
-    //     
-    //     ref HousingObjectManager.HousingObjectArray arr = ref furnitureManager->ObjectManager.ObjectArray;
-    //     int index = ptr.Value->Index;
-    //     if ((uint)index >= (uint)arr.Objects.Length || index >= arr.ObjectCount) return; // can avoid lower bound check by casting to uint o-o
-    //     
-    //     var obj = (HousingObject*)arr.Objects[index].Value;
-    //     if (obj == null) return;
-    //         
-    //     ulong id = obj->GetGameObjectId().Id;
-    //     if (id == 0) return;
-    //             
-    //     Id = id;
-    //     Index = index;
-    //     HousingObjectId = obj->HousingObjectId;
-    // }
-
     public Furniture(ulong id, int index, HousingObjectId housingObjectId)
     {
         Id = id;
         Index = index;
         HousingObjectId = housingObjectId;
+
+        Row = HousingObjectId.Type switch
+        {
+            HousingObjectType.Furniture => new FurnitureRowRef(new RowRef<HousingFurniture>(Service.DataManager.Excel, HousingObjectId.Id)),
+            HousingObjectType.YardObject => new FurnitureRowRef(new RowRef<HousingYardObject>(Service.DataManager.Excel, HousingObjectId.Id)),
+            _ => throw new ArgumentOutOfRangeException(HousingObjectId.Type.ToString(), "Found unexpected furniture type when creating furniture!")
+        };
     }
 
     public void SetTransparency(float transparency)
@@ -260,7 +219,7 @@ public readonly unsafe struct Furniture : IEquatable<Furniture>
         }
 
         // Object is a wall item
-        if (FurnitureRow?.HousingItemCategory == 15)
+        if (Row.HousingItemCategory == 15)
         {
             return GetTargetMarkerOffset();
         }
