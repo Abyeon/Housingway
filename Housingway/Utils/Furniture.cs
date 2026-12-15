@@ -12,40 +12,29 @@ using FFXIVClientStructs.FFXIV.Common.Math;
 using FFXIVClientStructs.Interop;
 using FFXIVClientStructs.STD;
 using Housingway.Structs;
-using Lumina.Excel;
-using Lumina.Excel.Sheets;
-using HousingFurniture = Lumina.Excel.Sheets.HousingFurniture;
-using HousingFurnitureObj = FFXIVClientStructs.FFXIV.Client.Game.HousingFurniture;
 
 namespace Housingway.Utils;
 
-public readonly unsafe struct Furniture : IEquatable<Furniture>
+[Flags]
+public enum SharedGroupStainFlagsEx : uint
 {
-    public readonly ulong Id;
-    public readonly int Index;
-    public readonly HousingObjectId HousingObjectId;
-    
-    public FurnitureRowRef Row { get; init;}
-    public Pointer<HousingFurnitureObj> HousingFurniture => GetFurniture();
+    None = 0,
+    StainModified = 1 << 0,
+    Phased = 1 << 6
+}
+
+public readonly unsafe struct Furniture(ulong id, int index, HousingObjectId housingObjectId) : IEquatable<Furniture>
+{
+    public readonly ulong Id = id;
+    public readonly int Index = index;
+
+    public FurnitureRowRef Row { get; } = new(housingObjectId);
+    public Pointer<HousingFurniture> HousingFurniture => GetFurniture();
     public Pointer<HousingObject> Object => GetObject();
     public Pointer<SharedGroupLayoutInstance> Group => GetGroup();
     public Pointer<Collider> Collider => GetCollider();
     public Pointer<BgObject> Graphics => GetGraphics();
     public List<Pointer<BgObject>> AllGraphics => GetAllGraphics();
-
-    public Furniture(ulong id, int index, HousingObjectId housingObjectId)
-    {
-        Id = id;
-        Index = index;
-        HousingObjectId = housingObjectId;
-
-        Row = HousingObjectId.Type switch
-        {
-            HousingObjectType.Furniture => new FurnitureRowRef(new RowRef<HousingFurniture>(Service.DataManager.Excel, HousingObjectId.Id)),
-            HousingObjectType.YardObject => new FurnitureRowRef(new RowRef<HousingYardObject>(Service.DataManager.Excel, HousingObjectId.Id)),
-            _ => throw new ArgumentOutOfRangeException(HousingObjectId.Type.ToString(), "Found unexpected furniture type when creating furniture!")
-        };
-    }
 
     public void SetTransparency(float transparency)
     {
@@ -66,20 +55,12 @@ public readonly unsafe struct Furniture : IEquatable<Furniture>
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private Pointer<HousingFurnitureObj> GetFurniture()
+    private Pointer<HousingFurniture> GetFurniture()
     {
         if (Id == 0 || Index < 0 || !HousingService.InHousingArea) return null;
         
         HousingFurnitureManager* furnitureManager = HousingService.FurnitureManager;
-        if (furnitureManager is null) return null;
-
-        foreach (Pointer<HousingFurnitureObj> furn in furnitureManager->FurnitureVector)
-        {
-            if (furn.IsNull || furn.Value->Index != Index) continue;
-            return furn;
-        }
-
-        return null;
+        return furnitureManager is null ? null : furnitureManager->FurnitureVector[Index];
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -237,14 +218,16 @@ public readonly unsafe struct Furniture : IEquatable<Furniture>
 
     private float GetTargetMarkerOffset()
     {
-        if (Group.IsNull || Group.Value->Instances.Instances.Count == 0) return 0;
+        var obj = Object;
+        var group = Group;
+        if (group.IsNull || group.Value->Instances.Instances.Count == 0) return 0;
 
         float max = float.MinValue;
         bool found = false;
 
-        var pos = Object.Value->Position;
+        var pos = obj.Value->Position;
         
-        foreach (Pointer<ChildNodeInstance> child in Group.Value->Instances.Instances)
+        foreach (Pointer<ChildNodeInstance> child in group.Value->Instances.Instances)
         {
             var ptr = child.Value;
             if (ptr == null) continue;

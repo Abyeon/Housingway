@@ -1,4 +1,6 @@
-﻿using System.Threading;
+﻿using System.IO;
+using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Dalamud.Game.Command;
 using Dalamud.IoC;
@@ -49,6 +51,14 @@ public sealed class Plugin : IAsyncDalamudPlugin
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
         PluginInterface.Create<Service>();
+
+        InteropGenerator.Runtime.Resolver.GetInstance.Setup(
+            Service.SigScanner.SearchBase,
+            Service.DataManager.GameData.Repositories["ffxiv"].Version,
+            new FileInfo(Path.Join(PluginInterface.ConfigDirectory.FullName, "SigCache.json")));
+        
+        FFXIVClientStructs.Interop.Generated.Addresses.Register();
+        InteropGenerator.Runtime.Resolver.GetInstance.Resolve();
         
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         

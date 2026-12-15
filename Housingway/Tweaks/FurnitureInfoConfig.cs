@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
@@ -11,10 +9,8 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Utility;
 using Dalamud.Utility.Numerics;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
-using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Group;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision.Math;
-using FFXIVClientStructs.Interop;
 using Housingway.Render;
 using Housingway.Utils;
 using Housingway.Utils.Extensions;
@@ -48,7 +44,8 @@ public partial class FurnitureInfo
     {
         unsafe
         {
-            return !x.Object.IsNull && x.Object.Value->NameString.Contains(search, StringComparison.InvariantCultureIgnoreCase);
+            var obj = x.Object;
+            return !obj.IsNull && obj.Value->NameString.Contains(search, StringComparison.InvariantCultureIgnoreCase);
         }
     });
 
@@ -106,33 +103,34 @@ public partial class FurnitureInfo
             if (!furn.IsValid) continue;
 
             using var _ = ImRaii.PushId(id++);
+            var obj = furn.Object;
 
-            float dist = Vector3.Distance(playerPos, furn.Object.Value->Position);
+            float dist = Vector3.Distance(playerPos, obj.Value->Position);
 
             bool selected = selectedFurniture.HasValue && selectedFurniture.Value.Id == furn.Id;
-            if (ImGui.Selectable($"[{dist:F}] {furn.Object.Value->NameString}", selected))
+            if (ImGui.Selectable($"[{dist:F}] {obj.Value->NameString}", selected))
             {
                 if (selectedFurniture is { IsValid: true })
-                    furn.Object.Value->Highlight(ObjectHighlightColor.None);
+                    obj.Value->Highlight(ObjectHighlightColor.None);
                 
                 selectedFurniture = furn;
-                furn.Object.Value->Highlight(ObjectHighlightColor.Magenta);
+                obj.Value->Highlight(ObjectHighlightColor.Magenta);
             }
 
             bool hovered = ImGui.IsItemHovered();
             if (hovered)
             {
-                DrawLineToGamePos(furn.Object.Value->Position, ImGuiColors.DalamudViolet.ToByteColor().RGBA);
+                DrawLineToGamePos(obj.Value->Position, 0xFF00FF00);
             }
 
             if (selectedFurniture != null && selectedFurniture.Equals(furn)) continue;
             if (hovered)
             {
-                furn.Object.Value->Highlight(ObjectHighlightColor.Green);
+                obj.Value->Highlight(ObjectHighlightColor.Green);
             }
             else
             {
-                furn.Object.Value->Highlight(ObjectHighlightColor.None);
+                obj.Value->Highlight(ObjectHighlightColor.None);
             }
         }
     }
@@ -145,7 +143,10 @@ public partial class FurnitureInfo
             return;
         }
 
-        var furn = selectedFurniture.Value;
+        Furniture furn = selectedFurniture.Value;
+        var obj = furn.Object;
+        var group = furn.Group;
+        var collider = furn.Collider;
         
         if (ImGui.Button("Open In EXDViewer", new Vector2(ImGui.GetContentRegionAvail().X, 0)))
         {
@@ -162,27 +163,34 @@ public partial class FurnitureInfo
             }
         }
         
-        string? name = furn.Object.Value->NameString;
+        string? name = obj.Value->NameString;
         ImGui.InputText("Name", ref name, flags: ImGuiInputTextFlags.ReadOnly);
 
-        if (furn.Group.Value->ResourceHandle != null)
+        if (group.Value->ResourceHandle != null)
         {
-            string path = furn.Group.Value->ResourceHandle->FileName.ToString();
+            string path = group.Value->ResourceHandle->FileName.ToString();
             ImGui.InputText("Path", ref path, flags: ImGuiInputTextFlags.ReadOnly);
         }
 
-        if (furn.Collider != null)
+        if (group.Value->StainInfo != null)
         {
-            string collType = furn.Collider.Value->GetColliderType().ToString();
+            var flags = (SharedGroupStainFlagsEx)group.Value->StainInfo->Flags;
+            string value = flags.ToString();
+            ImGui.InputText("StainInfo Flags", ref value, flags: ImGuiInputTextFlags.ReadOnly);
+        }
+
+        if (collider != null)
+        {
+            string collType = collider.Value->GetColliderType().ToString();
             ImGui.InputText("Collision Type", ref collType, flags: ImGuiInputTextFlags.ReadOnly);
             
-            string mask = furn.Collider.GetMaterialMask().ToString();
+            string mask = collider.GetMaterialMask().ToString();
             ImGui.InputText("Material Mask", ref mask, flags: ImGuiInputTextFlags.ReadOnly);
 
-            string value = furn.Collider.GetMaterialFlag().ToString();
+            string value = collider.GetMaterialFlag().ToString();
             ImGui.InputText("Material Value", ref value, flags: ImGuiInputTextFlags.ReadOnly);
 
-            var types = furn.Collider.GetMaterialTypes();
+            var types = collider.GetMaterialTypes();
             string type = string.Join(", ", types);
             ImGui.InputText("Material Type", ref type, flags: ImGuiInputTextFlags.ReadOnly);
 
@@ -192,24 +200,25 @@ public partial class FurnitureInfo
             
             if (ImGui.Combo("Set Type", ref currType, materials, materials.Length))
             {
-                furn.Collider.SetMaterialType((MaterialType)currType);
+                collider.SetMaterialType((MaterialType)currType);
             }
             #endif
         }
 
-        string furnitureType = furn.Object.Value->HousingObjectId.Type.ToString();
+        string furnitureType = obj.Value->HousingObjectId.Type.ToString();
         ImGui.InputText("Object Type", ref furnitureType, flags: ImGuiInputTextFlags.ReadOnly);
             
-        Vector3 pos = furn.Object.Value->Position;
+        Vector3 pos = obj.Value->Position;
         ImGui.InputFloat3($"Position", ref pos);
         
         var boundSphere = new Vector4();
-        furn.Group.Value->GetBoundingSphereImpl(&boundSphere);
+        group.Value->GetBoundingSphereImpl(&boundSphere);
         
-        var stain = furn.Group.Value->StainInfo;
+        var stain = group.Value->StainInfo;
         if (stain != null)
         {
-            byte chosenIndex = stain->ChosenStainIndex;
+            // byte chosenIndex = stain->ChosenStainIndex;
+            byte chosenIndex = obj.Value->ChosenStainIndex;
             byte defaultIndex = stain->DefaultStainIndex;
 
             var stains = Service.DataManager.GetExcelSheet<Stains>();
@@ -238,8 +247,8 @@ public partial class FurnitureInfo
         switch (Config.DebugView)
         {
             case DebugView.Collision:
-                if (furn.Collider != null && furn.Collider.Value->GetColliderType() == ColliderType.Mesh)
-                    DrawCollision((ColliderMesh*)furn.Collider.Value);
+                if (collider != null && collider.Value->GetColliderType() == ColliderType.Mesh)
+                    DrawCollision((ColliderMesh*)collider.Value);
                 break;
             case DebugView.PhaseRange: 
                 DrawBoundingSphere(boundSphere);
@@ -249,7 +258,7 @@ public partial class FurnitureInfo
                 break;
         }
         
-        Plugin.DynamisIpc.DrawPointer(furn.Object.Value);
+        Plugin.DynamisIpc.DrawPointer(obj.Value);
         ImGui.SameLine();
         ImGui.Text("Object");
         
@@ -257,29 +266,32 @@ public partial class FurnitureInfo
         ImGui.SameLine();
         ImGui.Text("Furniture");
 
-        using var header = ImRaii.Header("Instances", ImGuiTreeNodeFlags.Framed);
-        if (!header.Success) return;
-            
-        foreach (var child in furn.Group.Value->Instances.Instances)
+        using (var header = ImRaii.Header("Instances", ImGuiTreeNodeFlags.Framed))
         {
-            if (child.IsNull) continue;
-
-            var instance = child.Value->Instance;
-            if (instance == null) continue;
-
-            using (var _ = ImRaii.Group())
+            if (header.Success)
             {
-                Plugin.DynamisIpc.DrawPointer(child.Value->Instance);
+                foreach (var child in group.Value->Instances.Instances)
+                {
+                    if (child.IsNull) continue;
 
-                ImGui.SameLine();
-                var type = instance->Id.Type;
-                ImGui.Text(type.ToString());
-            }
+                    var instance = child.Value->Instance;
+                    if (instance == null) continue;
 
-            if (ImGui.IsItemHovered())
-            {
-                var transform = *instance->GetTransformImpl();
-                DrawLineToGamePos(transform.Translation, ImGuiColors.DalamudYellow.ToByteColor().RGBA);
+                    using (var _ = ImRaii.Group())
+                    {
+                        Plugin.DynamisIpc.DrawPointer(child.Value->Instance);
+
+                        ImGui.SameLine();
+                        var type = instance->Id.Type;
+                        ImGui.Text(type.ToString());
+                    }
+
+                    if (ImGui.IsItemHovered())
+                    {
+                        var transform = *instance->GetTransformImpl();
+                        DrawLineToGamePos(transform.Translation, 0x00FFFFFF);
+                    }
+                }
             }
         }
     }

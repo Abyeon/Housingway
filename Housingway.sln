@@ -5,6 +5,10 @@ VisualStudioVersion = 16.0.29709.97
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Housingway", "Housingway\Housingway.csproj", "{13C812E9-0D42-4B95-8646-40EEBF30636F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FFXIVClientStructs", "FFXIVClientStructs\FFXIVClientStructs\FFXIVClientStructs.csproj", "{470DB15E-0835-4783-9E3F-0EA5816A13BD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InteropGenerator.Runtime", "FFXIVClientStructs\InteropGenerator.Runtime\InteropGenerator.Runtime.csproj", "{F063DC99-1FAE-4ACE-A0D1-B8B0A3B22856}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -19,6 +23,18 @@ Global
 		{4FEC9558-EB25-419F-B86E-51B8CFDA32B7}.Debug|x64.Build.0 = Debug|x64
 		{4FEC9558-EB25-419F-B86E-51B8CFDA32B7}.Release|x64.ActiveCfg = Release|x64
 		{4FEC9558-EB25-419F-B86E-51B8CFDA32B7}.Release|x64.Build.0 = Release|x64
+		{470DB15E-0835-4783-9E3F-0EA5816A13BD}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{470DB15E-0835-4783-9E3F-0EA5816A13BD}.Debug|x64.Build.0 = Debug|Any CPU
+		{470DB15E-0835-4783-9E3F-0EA5816A13BD}.Release|x64.ActiveCfg = Release|Any CPU
+		{470DB15E-0835-4783-9E3F-0EA5816A13BD}.Release|x64.Build.0 = Release|Any CPU
+		{C1CE376A-0EC8-4D26-8285-E07D42524267}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C1CE376A-0EC8-4D26-8285-E07D42524267}.Debug|x64.Build.0 = Debug|Any CPU
+		{C1CE376A-0EC8-4D26-8285-E07D42524267}.Release|x64.ActiveCfg = Release|Any CPU
+		{C1CE376A-0EC8-4D26-8285-E07D42524267}.Release|x64.Build.0 = Release|Any CPU
+		{F063DC99-1FAE-4ACE-A0D1-B8B0A3B22856}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F063DC99-1FAE-4ACE-A0D1-B8B0A3B22856}.Debug|x64.Build.0 = Debug|Any CPU
+		{F063DC99-1FAE-4ACE-A0D1-B8B0A3B22856}.Release|x64.ActiveCfg = Release|Any CPU
+		{F063DC99-1FAE-4ACE-A0D1-B8B0A3B22856}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

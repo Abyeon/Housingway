@@ -9,18 +9,23 @@ public class FurnitureRowRef
 {
     private RowRef<HousingFurniture> furniture;
     private RowRef<HousingYardObject> yardObject;
-    public HousingObjectType FurnitureType { get; init; }
+    public HousingObjectType FurnitureType { get; }
 
-    public FurnitureRowRef(RowRef<HousingFurniture> furnitureRow)
+    public FurnitureRowRef(HousingObjectId id)
     {
-        furniture = furnitureRow;
-        FurnitureType = HousingObjectType.Furniture;
-    }
-
-    public FurnitureRowRef(RowRef<HousingYardObject> yardObjectRow)
-    {
-        yardObject = yardObjectRow;
-        FurnitureType = HousingObjectType.YardObject;
+        switch (id.Type)
+        {
+            case HousingObjectType.Furniture:
+                furniture = new RowRef<HousingFurniture>(Service.DataManager.Excel, id.Id);
+                break;
+            case HousingObjectType.YardObject:
+                yardObject = new RowRef<HousingYardObject>(Service.DataManager.Excel, id.Id);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(id.Type.ToString(), "Found unexpected furniture type when creating furniture!");
+        }
+        
+        FurnitureType = id.Type;
     }
 
     public uint RowId
@@ -76,14 +81,14 @@ public class FurnitureRowRef
         }
     }
 
-    public byte UsageType
+    public UsageType UsageType
     {
         get
         {
             return FurnitureType switch
             {
-                HousingObjectType.Furniture => furniture.Value.UsageType,
-                HousingObjectType.YardObject => yardObject.Value.UsageType,
+                HousingObjectType.Furniture => (UsageType)furniture.Value.UsageType,
+                HousingObjectType.YardObject => (UsageType)yardObject.Value.UsageType,
                 _ => throw new ArgumentOutOfRangeException()
             };
         }

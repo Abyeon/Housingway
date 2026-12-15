@@ -4,7 +4,6 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using Housingway.Tweaks.Base;
 using Housingway.Utils;
-using HousingFurniture = Lumina.Excel.Sheets.HousingFurniture;
 using Vector4 = FFXIVClientStructs.FFXIV.Common.Math.Vector4;
 
 namespace Housingway.Tweaks;
@@ -43,12 +42,13 @@ public class NoPositionalOrchestrion : BaseTweak
         Service.Log.Verbose($"Searching for orchestrion.");
         foreach (var furn in HousingService.CurrentFurniture.Values)
         {
-            if (furn.Object.IsNull) continue;
+            var obj = furn.Object;
+            if (obj.IsNull) continue;
 
             if (!furn.Row.CustomTalk.TryGetValue(out var customTalk)) continue;
             if (!customTalk.Name.Equals("HouFurOrchestrion_00330")) continue;
             
-            orchestrionPosition = furn.Object.Value->Position;
+            orchestrionPosition = obj.Value->Position;
             Service.Log.Verbose($"Found orchestrion at {orchestrionPosition}");
             return;
         }

@@ -1,11 +1,12 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Housing;
 using Housingway.Tweaks.Base;
 using Housingway.Utils;
-using Housingway.Utils.Extensions;
 
 namespace Housingway.Tweaks;
 
@@ -27,13 +28,17 @@ public partial class HighlightPhasedObjects : ConfigurableTweak<HighlightPhasedO
         highlightedObjects.Clear();
     }
 
-    private void OnUpdate(IFramework framework)
+    private unsafe void OnUpdate(IFramework framework)
     {
+        if (!Config.HighlightInLayoutMode && HousingService.LayoutMode != LayoutMode.None) return; 
+        
         foreach (Furniture furn in HousingService.CurrentFurniture.Values)
         {
-            if (furn.Graphics.IsNull || furn.Collider.IsNull) continue;
-            
-            bool phased = furn.Collider.GetMaterialMask() == MaterialFlag.PlayerCollision;
+            var group = furn.Group;
+            if (group.IsNull) continue;
+            if (group.Value->StainInfo == null) continue;
+
+            bool phased = ((SharedGroupStainFlagsEx)group.Value->StainInfo->Flags).HasFlag(SharedGroupStainFlagsEx.Phased);
             bool contains = highlightedObjects.Contains(furn.Id);
             
             if (phased && !contains)

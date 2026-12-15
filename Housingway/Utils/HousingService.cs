@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Housing;
 using FFXIVClientStructs.Interop;
 using Housingway.Profiles;
 
@@ -17,6 +19,8 @@ public unsafe class HousingService : IDisposable
     internal static bool IsInside;
     internal static bool IsOutside;
     internal static bool InHousingArea => IsInside || IsOutside;
+
+    internal static LayoutMode LayoutMode => LayoutWorld.Instance()->HousingLayoutController->LayoutMode;
 
     internal static Address? CurrentAddress;
     

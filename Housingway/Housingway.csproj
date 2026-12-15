@@ -17,4 +17,14 @@
         <Compile Remove="Tweaks\_Templates\**"/>
         <None Include="Tweaks\_Templates\**"/>
     </ItemGroup>
+    
+    <!-- Custom CS -->
+    <PropertyGroup>
+        <Use_Dalamud_FFXIVClientStructs>false</Use_Dalamud_FFXIVClientStructs>
+    </PropertyGroup>
+    
+    <ItemGroup>
+        <ProjectReference Include="..\FFXIVClientStructs\FFXIVClientStructs\FFXIVClientStructs.csproj" Private="True" />
+        <ProjectReference Include="..\FFXIVClientStructs\InteropGenerator.Runtime\InteropGenerator.Runtime.csproj" Private="True" />
+    </ItemGroup>
 </Project>

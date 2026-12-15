@@ -5,7 +5,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
-using Serilog.Core;
 
 namespace Housingway.Utils;
 
