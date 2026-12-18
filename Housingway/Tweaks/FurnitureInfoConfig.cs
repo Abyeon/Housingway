@@ -9,13 +9,15 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Utility;
 using Dalamud.Utility.Numerics;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Layer;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision.Math;
 using Housingway.Render;
 using Housingway.Utils;
 using Housingway.Utils.Extensions;
 using Pictomancy;
-
+using ColliderType = FFXIVClientStructs.FFXIV.Common.Component.BGCollision.ColliderType;
 using Stains = Lumina.Excel.Sheets.Stain;
 
 namespace Housingway.Tweaks;
@@ -284,6 +286,15 @@ public partial class FurnitureInfo
                         ImGui.SameLine();
                         var type = instance->Id.Type;
                         ImGui.Text(type.ToString());
+
+                        if (instance->Id.Type == InstanceType.BgPart)
+                        {
+                            var graphics = ((BgPartsLayoutInstance*)instance)->GraphicsObject;
+                            if (ImGui.SliderByte("Lightness", ref graphics->Lightness, 0, 255))
+                            {
+                                graphics->UpdateRender();
+                            }
+                        }
                     }
 
                     if (ImGui.IsItemHovered())
