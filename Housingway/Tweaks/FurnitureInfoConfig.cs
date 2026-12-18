@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Utility;
 using Dalamud.Utility.Numerics;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.Graphics;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Layer;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
@@ -290,8 +292,19 @@ public partial class FurnitureInfo
                         if (instance->Id.Type == InstanceType.BgPart)
                         {
                             var graphics = ((BgPartsLayoutInstance*)instance)->GraphicsObject;
-                            if (ImGui.SliderByte("Lightness", ref graphics->Lightness, 0, 255))
+                            if (ImGui.SliderByte("Lightness", ref graphics->EmissiveIntensity, 0, 255))
                             {
+                                graphics->UpdateRender();
+                            }
+
+                            var color = ColorHelpers.RgbaUintToVector4(graphics->Color.RGBA);
+                            if (ImGui.ColorEdit4($"Emission Color", ref color, ImGuiColorEditFlags.NoInputs))
+                            {
+                                graphics->Color = new ByteColor
+                                {
+                                    A = (byte)(color.W * 255), R = (byte)(color.X * 255), G = (byte)(color.Y * 255),
+                                    B = (byte)(color.Z * 255)
+                                };
                                 graphics->UpdateRender();
                             }
                         }
